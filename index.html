@@ -50,7 +50,8 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 @keyframes put{from{transform:scale(.3)}to{transform:scale(1)}}
 @keyframes flip{50%{transform:scaleX(.08)}}
 .status{height:1.5em;line-height:1.5em;margin:6px 0;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px}
-.status.hc{background:#FFF4B8;color:#B00000;padding:0 8px}
+.status.hc{background:#FFF4B8;color:#B00000;padding:0 8px;margin:8px 0 0}
+.status[hidden]{display:none}
 button{font:inherit;cursor:pointer}
 .row{display:flex;gap:6px;align-items:center;margin-top:6px}
 .row .lab{flex:none;font-size:1.05rem;font-weight:700;color:var(--ink);width:3.4em}
@@ -118,6 +119,7 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn" data-c="1">黒（先手）</button>
       <button class="btn" data-c="-1">白（後手）</button>
     </div></div>
+    <div class="status hc" id="hcMsg" hidden></div>
     <div class="row" id="normalRow"><span class="lab">ハンデ</span>
       <button class="btn" id="hcBtn">石を4個まで自由に置けます</button>
       <button class="btn" id="hcCancel" hidden>やめる</button>
@@ -423,7 +425,8 @@ function render(){
   $("undoBtn").disabled=!S.history.length||!!S.setup;
   $("backBtn").disabled=$("undoBtn").disabled;
   $("hcBtn").hidden=!!S.setup;
-  $("status").classList.toggle("hc",!!S.setup);
+  $("hcMsg").hidden=!S.setup;
+  if(S.setup){$("hcMsg").textContent=S.msg;$("status").textContent="";}
   $("hcCancel").hidden=!S.setup;$("hcStart").hidden=!S.setup;
   $("hcStart").disabled=!S.setup||!S.placed.length;
 }
