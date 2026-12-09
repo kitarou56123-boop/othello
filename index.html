@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14234A">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Zen+Maru+Gothic:wght@500&family=Shippori+Mincho:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Yuji+Boku&family=Zen+Maru+Gothic:wght@500&family=Shippori+Mincho:wght@600&display=swap">
 <style>
 :root{
   --bg:#14234A; --ink:#FFFFFF; --sub:#C9D3EA; --panel:#22376A; --line:#3B5596;
@@ -67,12 +67,35 @@ button:disabled{opacity:.45;cursor:default}
 .stats td:last-child{font-weight:900}
 .stats .btn{width:100%;margin-top:10px;font-size:1rem}
 .stats .btn.warn{background:#C94A3A;border-color:#C94A3A;color:#fff}
+.btn.ijou{background:radial-gradient(ellipse at 50% 55%,#3A0508 0%,#0A0002 70%);border-color:#4A0A0A;box-shadow:inset 0 0 14px #000;line-height:1;overflow:hidden}
+.btn.ijou[aria-pressed="true"]{background:radial-gradient(ellipse at 50% 55%,#3A0508 0%,#0A0002 70%);border-color:#E01818}
+.ijou .t{display:inline-flex;align-items:center;font-family:"Yuji Boku",serif;font-weight:400;font-size:1.75rem;color:#B30E0E;filter:url(#fude);
+  text-shadow:0 0 1px #000,0 0 3px #000,0 0 10px rgba(200,0,0,.9),0 0 22px rgba(120,0,0,.9)}
+.ijou .c1,.ijou .c2{display:inline-block}
+.ijou .c1{transform:rotate(-4deg)}
+.ijou .c2{transform:rotate(3deg) translateY(1px)}
+.side{position:relative}
+.side.smoking::before,.side.smoking::after{content:"";position:absolute;left:30%;bottom:0;width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle,rgba(200,200,210,.75),rgba(200,200,210,0) 70%);animation:smoke 1.8s ease-out infinite;pointer-events:none}
+.side.smoking::after{left:55%;width:34px;height:34px;animation-delay:.9s}
+@keyframes smoke{0%{transform:translateY(10px) scale(.5);opacity:0}20%{opacity:.9}100%{transform:translateY(-40px) scale(1.8);opacity:0}}
 .credit{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;text-align:center;margin-top:18px;font-size:.85rem;color:var(--sub);letter-spacing:.02em}
 .credit .mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:1.05rem}
 .toggle input{width:20px;height:20px;accent-color:var(--btn)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="fude" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="4" result="w"/>
+    <feDisplacementMap in="SourceGraphic" in2="w" scale="1.5" result="d1"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="d1" in2="n" scale="1.2" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="9" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.8 1.55" result="m"/>
+    <feComposite in="d" in2="m" operator="in"/>
+  </filter>
+</svg>
 <div class="wrap">
   <div class="score pad">
     <div class="side" id="sideB"><div class="chip b"></div><div class="who" id="whoB"></div><div class="num" id="numB">2</div></div>
@@ -106,7 +129,7 @@ button:disabled{opacity:.45;cursor:default}
     <p class="credit">Presented by <span class="mincho">おっさん</span></p>
   </div>
 </div>
-<script>
+<script id="engsrc">
 // ===== 盤面の基本 =====
 const BLACK=1, WHITE=-1;
 const COLS="ABCDEFGH";
@@ -273,7 +296,7 @@ function rootSearch(b,p,d,moves){
   return {move:best,score:alpha,sc};
 }
 // 強さ：1=並 2=強 3=異常
-const LEVELS={1:{d:3,t:500,ex:8,wld:0},2:{d:14,t:2000,ex:14,wld:16},3:{d:30,t:3500,ex:16,wld:20}};
+const LEVELS={1:{d:3,t:500,ex:8,wld:0},2:{d:14,t:2000,ex:14,wld:16},3:{d:40,t:7000,ex:18,wld:22}};
 function chooseMove(b,p,level){
   let moves=legal(b,p);
   if(moves.length===1)return moves[0];
@@ -316,6 +339,8 @@ function chooseMove(b,p,level){
   return best;
 }
 
+</script>
+<script>
 // ===== ゲーム進行 =====
 const S={board:[],turn:BLACK,human:BLACK,level:2,history:[],over:false,last:-1,
   busy:false,dots:true,msg:""};
@@ -334,7 +359,8 @@ const boardEl=$("board"),cells=[];
     }
   }
   const seg=$("levelSeg");
-  for(let lv=1;lv<=3;lv++){const b=document.createElement("button");b.className="btn";b.textContent=LV_NAMES[lv-1];b.dataset.lv=lv;
+  for(let lv=1;lv<=3;lv++){const b=document.createElement("button");b.className="btn";b.textContent=LV_NAMES[lv-1];
+    if(lv===3){b.className="btn ijou";b.innerHTML='<span class="t"><span class="c1">異</span><span class="c2">常</span></span>';}b.dataset.lv=lv;
     b.addEventListener("click",()=>{S.level=lv;renderSettings();});seg.appendChild(b);}
   document.querySelectorAll("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{S.human=+b.dataset.c;newGame();}));
   $("dotsChk").addEventListener("change",e=>{S.dots=e.target.checked;render();});
@@ -379,7 +405,8 @@ function setupMsg(){
   if(S.placed.length&&left)S.msg+=" もう一度押すと取り消せます。";
 }
 function startSetup(){
-  if(S.busy)return;
+  resetThinking();
+  S.busy=false;
   S.board=freshBoard();S.turn=BLACK;S.history=[];S.over=false;S.last=-1;
   S.setup=true;S.placed=[];S.counted=false;S.hcGame=true;prev=S.board.slice();
   setupMsg();render();
@@ -397,6 +424,7 @@ function finishSetup(){
   advance();
 }
 function newGame(){
+  resetThinking();
   S.setup=false;S.placed=[];S.counted=false;S.hcGame=false;
   S.board=freshBoard();S.turn=BLACK;S.history=[];S.over=false;S.last=-1;S.busy=false;
   prev=new Array(64).fill(0);
@@ -410,13 +438,37 @@ function advance(){
     S.turn=-p;
   }
   if(S.turn===S.human){S.msg=note+"あなたの番です。";render();}
-  else{S.msg=note+"CPUが考えています…";S.busy=true;render();setTimeout(cpuMove,350);}
+  else{S.msg=note+(S.level===3?"CPUが本気で考えています…":"CPUが考えています…");S.busy=true;render();const g=S.gid;setTimeout(()=>{if(g===S.gid&&S.busy)cpuMove();},350);}
 }
-function cpuMove(){
-  const m=chooseMove(S.board,S.turn,S.level);
+// 考えるのは裏方（ワーカー）に任せて、画面が固まらないようにする
+let worker=null;
+function makeWorker(){
+  try{
+    const src=$("engsrc").textContent+"\nonmessage=e=>{const d=e.data;postMessage({gid:d.gid,m:chooseMove(d.b,d.p,d.lv)});};";
+    const w=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+    w.onmessage=e=>applyCpu(e.data.gid,e.data.m);
+    w.onerror=()=>{worker=null;};
+    return w;
+  }catch(e){return null;}
+}
+function applyCpu(gid,m){
+  if(gid!==S.gid||!S.busy)return;
+  smoke(false);
   S.board=play(S.board,m,S.turn);S.last=m;S.turn=-S.turn;S.busy=false;
   advance();
 }
+function cpuMove(){
+  if(S.level===3)smoke(true);
+  if(!worker)worker=makeWorker();
+  if(worker){worker.postMessage({gid:S.gid,b:S.board,p:S.turn,lv:S.level});return;}
+  applyCpu(S.gid,chooseMove(S.board,S.turn,S.level));
+}
+function resetThinking(){
+  S.gid=(S.gid||0)+1;
+  if(S.busy&&worker){worker.terminate();worker=null;}
+  smoke(false);
+}
+function smoke(on){$("sideW").classList.toggle("smoking",on&&S.human===BLACK);$("sideB").classList.toggle("smoking",on&&S.human===WHITE);}
 function humanMove(i){
   if(S.over||S.busy||S.turn!==S.human||!canPlace(S.board,i,S.turn))return;
   const b=S.board,p=S.turn;
