@@ -58,6 +58,15 @@ button{font:inherit;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #FFFFFF;outline-offset:2px}
 .toggle{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:1rem}
+.stats{margin-top:16px;background:var(--panel);border-radius:12px;padding:10px 12px 12px}
+.stats h2{margin:0 0 6px;font-size:1.1rem}
+.stats table{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
+.stats th{font-weight:500;color:var(--sub);font-size:.9rem;padding:4px 2px;border-bottom:1px solid var(--line)}
+.stats td{padding:6px 2px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.stats th:first-child,.stats td:first-child{text-align:left}
+.stats td:last-child{font-weight:900}
+.stats .btn{width:100%;margin-top:10px;font-size:1rem}
+.stats .btn.warn{background:#C94A3A;border-color:#C94A3A;color:#fff}
 .credit{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;text-align:center;margin-top:18px;font-size:.85rem;color:var(--sub);letter-spacing:.02em}
 .credit .mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:1.05rem}
 .toggle input{width:20px;height:20px;accent-color:var(--btn)}
@@ -89,6 +98,11 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn" data-c="-1">白（後手）</button>
     </div></div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
+    <section class="stats">
+      <h2>勝率</h2>
+      <table><thead><tr><th>強さ</th><th>勝ち</th><th>負け</th><th>引分</th><th>勝率</th></tr></thead><tbody id="statBody"></tbody></table>
+      <button class="btn" id="resetBtn">成績をリセット</button>
+    </section>
     <p class="credit">Presented by <span class="mincho">おっさん</span></p>
   </div>
 </div>
@@ -307,6 +321,7 @@ const S={board:[],turn:BLACK,human:BLACK,level:2,history:[],over:false,last:-1,
   busy:false,dots:true,msg:""};
 let prev=new Array(64).fill(0);
 const $=id=>document.getElementById(id);
+const LV_NAMES=["並","強","異常"];
 const boardEl=$("board"),cells=[];
 (function build(){
   for(let r=0;r<8;r++){
@@ -319,7 +334,6 @@ const boardEl=$("board"),cells=[];
     }
   }
   const seg=$("levelSeg");
-  const LV_NAMES=["並","強","異常"];
   for(let lv=1;lv<=3;lv++){const b=document.createElement("button");b.className="btn";b.textContent=LV_NAMES[lv-1];b.dataset.lv=lv;
     b.addEventListener("click",()=>{S.level=lv;renderSettings();});seg.appendChild(b);}
   document.querySelectorAll("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{S.human=+b.dataset.c;newGame();}));
@@ -367,7 +381,7 @@ function setupMsg(){
 function startSetup(){
   if(S.busy)return;
   S.board=freshBoard();S.turn=BLACK;S.history=[];S.over=false;S.last=-1;
-  S.setup=true;S.placed=[];prev=S.board.slice();
+  S.setup=true;S.placed=[];S.counted=false;S.hcGame=true;prev=S.board.slice();
   setupMsg();render();
 }
 function pickCell(i){
@@ -383,7 +397,7 @@ function finishSetup(){
   advance();
 }
 function newGame(){
-  S.setup=false;S.placed=[];
+  S.setup=false;S.placed=[];S.counted=false;S.hcGame=false;
   S.board=freshBoard();S.turn=BLACK;S.history=[];S.over=false;S.last=-1;S.busy=false;
   prev=new Array(64).fill(0);
   renderSettings();advance();
@@ -416,12 +430,54 @@ function undo(){
   S.board=h.board;S.last=h.last;S.turn=S.human;S.over=false;
   S.msg="1手戻しました。あなたの番です。";render();
 }
+// ===== 勝率（リセットするまで残る） =====
+const STAT_KEY="othello-stats-v1";
+let STATS={};
+try{STATS=JSON.parse(localStorage.getItem(STAT_KEY)||"{}")||{};}catch(e){STATS={};}
+function saveStats(){try{localStorage.setItem(STAT_KEY,JSON.stringify(STATS));}catch(e){}}
+function statRows(){
+  const rows=[];
+  for(const hc of [false,true])for(let lv=1;lv<=3;lv++){
+    const key=lv+(hc?"h":""),r=STATS[key];
+    if(hc&&!r)continue;
+    rows.push([LV_NAMES[lv-1]+(hc?"（ハンデ）":""),r||{w:0,l:0,d:0}]);
+  }
+  return rows;
+}
+function renderStats(){
+  $("statBody").innerHTML=statRows().map(([n,r])=>{
+    const t=r.w+r.l+r.d,pct=t?Math.round(r.w/t*100)+"%":"−";
+    return `<tr><td>${n}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${pct}</td></tr>`;
+  }).join("");
+}
+let resetArmed=null;
+$("resetBtn").addEventListener("click",()=>{
+  const btn=$("resetBtn");
+  if(!resetArmed){
+    btn.textContent="もう一度押すとリセットします";btn.classList.add("warn");
+    resetArmed=setTimeout(()=>{resetArmed=null;btn.textContent="成績をリセット";btn.classList.remove("warn");},4000);
+    return;
+  }
+  clearTimeout(resetArmed);resetArmed=null;
+  STATS={};saveStats();renderStats();
+  btn.textContent="成績をリセット";btn.classList.remove("warn");
+});
+function recordResult(me,cpu){
+  if(S.counted)return;
+  S.counted=true;
+  const key=S.level+(S.hcGame?"h":"");
+  const r=STATS[key]||(STATS[key]={w:0,l:0,d:0});
+  if(me>cpu)r.w++;else if(me<cpu)r.l++;else r.d++;
+  saveStats();renderStats();
+}
 function endGame(){
   S.over=true;
   const me=countOf(S.board,S.human),cpu=countOf(S.board,-S.human);
+  recordResult(me,cpu);
   S.msg=me>cpu?`あなたの勝ち！ ${me}対${cpu}`:me<cpu?`CPUの勝ち。${me}対${cpu}`:`引き分け ${me}対${cpu}`;
   render();
 }
+renderStats();
 newGame();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
