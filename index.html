@@ -111,8 +111,6 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn" id="backBtn">戻る</button>
       <button class="btn" id="undoBtn">待った</button>
       <button class="btn" id="newBtn">最初から</button>
-      <button class="btn" id="hcCancel" hidden>やめる</button>
-      <button class="btn on" id="hcStart" hidden>始める</button>
     </div>
     <div class="row"><span class="lab">強さ</span><div class="row" id="levelSeg" style="flex:1;margin:0"></div></div>
     <div class="row"><span class="lab">己</span><div class="row" id="colorSeg" style="flex:1;margin:0">
@@ -121,6 +119,8 @@ button:disabled{opacity:.45;cursor:default}
     </div></div>
     <div class="row" id="normalRow"><span class="lab">ハンデ</span>
       <button class="btn" id="hcBtn">石を4個まで自由に置けます</button>
+      <button class="btn" id="hcCancel" hidden>やめる</button>
+      <button class="btn on" id="hcStart" hidden>始める</button>
     </div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
     <section class="stats">
@@ -421,7 +421,7 @@ function render(){
   $("status").textContent=S.msg;
   $("undoBtn").disabled=!S.history.length||!!S.setup;
   $("backBtn").disabled=$("undoBtn").disabled;
-  for(const id of ["backBtn","undoBtn","newBtn"])$(id).hidden=!!S.setup;
+  $("hcBtn").hidden=!!S.setup;
   $("hcCancel").hidden=!S.setup;$("hcStart").hidden=!S.setup;
   $("hcStart").disabled=!S.setup||!S.placed.length;
 }
