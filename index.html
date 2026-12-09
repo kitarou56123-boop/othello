@@ -108,6 +108,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="pad">
     <div class="status" id="status" aria-live="polite"></div>
     <div class="row">
+      <button class="btn" id="backBtn">戻る</button>
       <button class="btn" id="undoBtn">待った</button>
       <button class="btn" id="newBtn">新しく始める</button>
     </div>
@@ -124,7 +125,6 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn on" id="hcStart">この配置で始める</button>
     </div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
-    <label class="toggle"><input type="checkbox" id="confirmChk" checked>2回押して打つ（打ち間違い防止）</label>
     <section class="stats">
       <h2>勝率</h2>
       <table><thead><tr><th>強さ</th><th>勝ち</th><th>負け</th><th>引分</th><th>勝率</th></tr></thead><tbody id="statBody"></tbody></table>
@@ -369,7 +369,7 @@ function chooseMove(b,p,level){
 <script>
 // ===== ゲーム進行 =====
 const S={board:[],turn:BLACK,human:BLACK,level:2,history:[],over:false,last:-1,
-  busy:false,dots:true,msg:"",confirm:true,pending:-1,pendingFlips:[]};
+  busy:false,dots:true,msg:"",confirm:false,pending:-1,pendingFlips:[]};
 let prev=new Array(64).fill(0);
 const $=id=>document.getElementById(id);
 const LV_NAMES=["並","強","異常"];
@@ -390,9 +390,7 @@ const boardEl=$("board"),cells=[];
     b.addEventListener("click",()=>{S.level=lv;renderSettings();});seg.appendChild(b);}
   document.querySelectorAll("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{S.human=+b.dataset.c;newGame();}));
   $("dotsChk").addEventListener("change",e=>{S.dots=e.target.checked;render();});
-  try{const c=localStorage.getItem("othello-confirm");if(c!==null)S.confirm=c==="1";}catch(e){}
-  $("confirmChk").checked=S.confirm;
-  $("confirmChk").addEventListener("change",e=>{S.confirm=e.target.checked;S.pending=-1;try{localStorage.setItem("othello-confirm",S.confirm?"1":"0");}catch(err){}render();});
+  $("backBtn").addEventListener("click",undo);
   $("newBtn").addEventListener("click",newGame);
   $("hcBtn").addEventListener("click",startSetup);
   $("hcCancel").addEventListener("click",newGame);
@@ -424,6 +422,7 @@ function render(){
   $("sideW").classList.toggle("active",!S.over&&S.turn===WHITE);
   $("status").textContent=S.msg;
   $("undoBtn").disabled=!S.history.length||!!S.setup;
+  $("backBtn").disabled=$("undoBtn").disabled;
   $("normalRow").hidden=!!S.setup;
   $("setupRow").hidden=!S.setup;
   $("hcStart").disabled=!S.setup||!S.placed.length;
