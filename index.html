@@ -49,7 +49,7 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 .disc.flip{animation:flip .3s ease-in-out}
 @keyframes put{from{transform:scale(.3)}to{transform:scale(1)}}
 @keyframes flip{50%{transform:scaleX(.08)}}
-.status{min-height:1.5em;margin:6px 0;font-weight:700;font-size:1rem}
+.status{height:1.5em;line-height:1.5em;margin:6px 0;font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button{font:inherit;cursor:pointer}
 .row{display:flex;gap:6px;align-items:center;margin-top:6px}
 .row .lab{flex:none;font-size:1.05rem;font-weight:700;color:var(--ink);width:3.4em}
@@ -110,7 +110,9 @@ button:disabled{opacity:.45;cursor:default}
     <div class="row">
       <button class="btn" id="backBtn">戻る</button>
       <button class="btn" id="undoBtn">待った</button>
-      <button class="btn" id="newBtn">新しく始める</button>
+      <button class="btn" id="newBtn">最初から</button>
+      <button class="btn" id="hcCancel" hidden>やめる</button>
+      <button class="btn on" id="hcStart" hidden>始める</button>
     </div>
     <div class="row"><span class="lab">強さ</span><div class="row" id="levelSeg" style="flex:1;margin:0"></div></div>
     <div class="row"><span class="lab">己</span><div class="row" id="colorSeg" style="flex:1;margin:0">
@@ -119,10 +121,6 @@ button:disabled{opacity:.45;cursor:default}
     </div></div>
     <div class="row" id="normalRow"><span class="lab">ハンデ</span>
       <button class="btn" id="hcBtn">石を4個まで自由に置けます</button>
-    </div>
-    <div class="row" id="setupRow" hidden><span class="lab">ハンデ</span>
-      <button class="btn" id="hcCancel">やめる</button>
-      <button class="btn on" id="hcStart">この配置で始める</button>
     </div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
     <section class="stats">
@@ -423,16 +421,15 @@ function render(){
   $("status").textContent=S.msg;
   $("undoBtn").disabled=!S.history.length||!!S.setup;
   $("backBtn").disabled=$("undoBtn").disabled;
-  $("normalRow").hidden=!!S.setup;
-  $("setupRow").hidden=!S.setup;
+  for(const id of ["backBtn","undoBtn","newBtn"])$(id).hidden=!!S.setup;
+  $("hcCancel").hidden=!S.setup;$("hcStart").hidden=!S.setup;
   $("hcStart").disabled=!S.setup||!S.placed.length;
 }
 const HC_MAX=4;
 function freshBoard(){const b=new Array(64).fill(0);b[27]=WHITE;b[36]=WHITE;b[28]=BLACK;b[35]=BLACK;return b;}
 function setupMsg(){
   const left=HC_MAX-S.placed.length;
-  S.msg=left?`ハンデ：あなたの石を置きたい場所を押してください（あと${left}個）`:"4個置きました。「この配置で始める」を押してください。";
-  if(S.placed.length&&left)S.msg+=" もう一度押すと取り消せます。";
+  S.msg=left?`ハンデ：置く場所を押す（あと${left}個）`:"4個置きました。「始める」を押す";
 }
 function startSetup(){
   resetThinking();
@@ -464,11 +461,11 @@ function advance(){
   const p=S.turn;let note="";
   if(!legal(S.board,p).length){
     if(!legal(S.board,-p).length){endGame();return;}
-    note=p===S.human?"あなたは打てる場所がないのでパスです。":"CPUは打てる場所がないのでパスです。";
+    note=p===S.human?"あなたはパス。":"CPUはパス。";
     S.turn=-p;
   }
   if(S.turn===S.human){S.msg=note+"あなたの番です。";render();}
-  else{S.msg=note+(S.level===3?"CPUが本気で考えています…":"CPUが考えています…");S.busy=true;render();const g=S.gid;setTimeout(()=>{if(g===S.gid&&S.busy)cpuMove();},350);}
+  else{S.msg=note+(S.level===3?"CPUが本気で考え中…":"CPUが考え中…");S.busy=true;render();const g=S.gid;setTimeout(()=>{if(g===S.gid&&S.busy)cpuMove();},350);}
 }
 // 考えるのは裏方（ワーカー）に任せて、画面が固まらないようにする
 let worker=null,WBUF=null;
@@ -524,7 +521,7 @@ function undo(){
   S.pending=-1;S.pendingFlips=[];
   const h=S.history.pop();
   S.board=h.board;S.last=h.last;S.turn=S.human;S.over=false;
-  S.msg="1手戻しました。あなたの番です。";render();
+  S.msg="戻しました。あなたの番です。";render();
 }
 // ===== 勝率（リセットするまで残る） =====
 const STAT_KEY="othello-stats-v1";
