@@ -39,6 +39,9 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
   padding:0;margin:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0}
 .disc{width:84%;height:84%;border-radius:50%;position:relative}
 .disc.none{display:none}
+.disc.ghost{opacity:.8;outline:3px dashed #fff;outline-offset:2px}
+.cell:has(.ghost) .dot{display:none!important}
+.cell.willflip .disc{box-shadow:0 0 0 3px #fff}
 .dot{width:12%;height:12%;border-radius:50%;background:rgba(255,255,255,.45);display:none}
 .cell.can .dot{display:block}
 .cell.last .disc::after{content:"";position:absolute;left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:#E5533D}
@@ -121,6 +124,7 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn on" id="hcStart">この配置で始める</button>
     </div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
+    <label class="toggle"><input type="checkbox" id="confirmChk" checked>2回押して打つ（打ち間違い防止）</label>
     <section class="stats">
       <h2>勝率</h2>
       <table><thead><tr><th>強さ</th><th>勝ち</th><th>負け</th><th>引分</th><th>勝率</th></tr></thead><tbody id="statBody"></tbody></table>
@@ -365,7 +369,7 @@ function chooseMove(b,p,level){
 <script>
 // ===== ゲーム進行 =====
 const S={board:[],turn:BLACK,human:BLACK,level:2,history:[],over:false,last:-1,
-  busy:false,dots:true,msg:""};
+  busy:false,dots:true,msg:"",confirm:true,pending:-1,pendingFlips:[]};
 let prev=new Array(64).fill(0);
 const $=id=>document.getElementById(id);
 const LV_NAMES=["並","強","異常"];
@@ -386,6 +390,9 @@ const boardEl=$("board"),cells=[];
     b.addEventListener("click",()=>{S.level=lv;renderSettings();});seg.appendChild(b);}
   document.querySelectorAll("#colorSeg button").forEach(b=>b.addEventListener("click",()=>{S.human=+b.dataset.c;newGame();}));
   $("dotsChk").addEventListener("change",e=>{S.dots=e.target.checked;render();});
+  try{const c=localStorage.getItem("othello-confirm");if(c!==null)S.confirm=c==="1";}catch(e){}
+  $("confirmChk").checked=S.confirm;
+  $("confirmChk").addEventListener("change",e=>{S.confirm=e.target.checked;S.pending=-1;try{localStorage.setItem("othello-confirm",S.confirm?"1":"0");}catch(err){}render();});
   $("newBtn").addEventListener("click",newGame);
   $("hcBtn").addEventListener("click",startSetup);
   $("hcCancel").addEventListener("click",newGame);
@@ -400,8 +407,10 @@ function render(){
   const humanTurn=S.turn===S.human&&!S.busy&&!S.over;
   for(let i=0;i<64;i++){
     const cell=cells[i],disc=cell.firstChild,v=S.board[i];
-    disc.className="disc "+(v===BLACK?"b":v===WHITE?"w":"none");
+    const ghost=i===S.pending&&humanTurn;
+    disc.className="disc "+(v===BLACK?"b":v===WHITE?"w":ghost?(S.human===BLACK?"b ghost":"w ghost"):"none");
     if(v&&prev[i]!==v){void disc.offsetWidth;disc.classList.add(prev[i]?"flip":"put");}
+    cell.classList.toggle("willflip",humanTurn&&S.pendingFlips.includes(i));
     cell.classList.toggle("can",S.dots&&humanTurn&&canPlace(S.board,i,S.turn));
     cell.classList.toggle("last",i===S.last);
     cell.classList.toggle("pick",!!S.setup&&S.placed.includes(i));
@@ -414,7 +423,7 @@ function render(){
   $("sideB").classList.toggle("active",!S.over&&S.turn===BLACK);
   $("sideW").classList.toggle("active",!S.over&&S.turn===WHITE);
   $("status").textContent=S.msg;
-  $("undoBtn").disabled=S.busy||!S.history.length||!!S.setup;
+  $("undoBtn").disabled=!S.history.length||!!S.setup;
   $("normalRow").hidden=!!S.setup;
   $("setupRow").hidden=!S.setup;
   $("hcStart").disabled=!S.setup||!S.placed.length;
@@ -446,7 +455,7 @@ function finishSetup(){
   advance();
 }
 function newGame(){
-  resetThinking();
+  resetThinking();S.pending=-1;S.pendingFlips=[];
   S.setup=false;S.placed=[];S.counted=false;S.hcGame=false;
   S.board=freshBoard();S.turn=BLACK;S.history=[];S.over=false;S.last=-1;S.busy=false;
   prev=new Array(64).fill(0);
@@ -498,14 +507,22 @@ function resetThinking(){
 }
 function smoke(on){$("sideW").classList.toggle("smoking",on&&S.human===BLACK);$("sideB").classList.toggle("smoking",on&&S.human===WHITE);}
 function humanMove(i){
-  if(S.over||S.busy||S.turn!==S.human||!canPlace(S.board,i,S.turn))return;
+  if(S.over||S.busy||S.turn!==S.human)return;
+  if(!canPlace(S.board,i,S.turn)){if(S.pending>=0){S.pending=-1;S.pendingFlips=[];S.msg="あなたの番です。";render();}return;}
+  if(S.confirm&&S.pending!==i){
+    S.pending=i;S.pendingFlips=flipsOf(S.board,i,S.turn);
+    S.msg="もう一度同じ場所を押すと打ちます。";render();return;
+  }
+  S.pending=-1;S.pendingFlips=[];
   const b=S.board,p=S.turn;
   S.history.push({board:b.slice(),last:S.last});
   S.board=play(b,i,p);S.last=i;S.turn=-p;
   advance();
 }
 function undo(){
-  if(S.busy||!S.history.length)return;
+  if(!S.history.length)return;
+  if(S.busy){resetThinking();S.busy=false;}
+  S.pending=-1;S.pendingFlips=[];
   const h=S.history.pop();
   S.board=h.board;S.last=h.last;S.turn=S.human;S.over=false;
   S.msg="1手戻しました。あなたの番です。";render();

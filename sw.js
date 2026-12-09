@@ -1,4 +1,4 @@
-const CACHE = 'othello-v16';
+const CACHE = 'othello-v17';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './weights.bin'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
