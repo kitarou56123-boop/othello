@@ -7,18 +7,14 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2E7D57">
+<meta name="theme-color" content="#14234A">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho:wght@600&display=swap">
 <style>
 :root{
-  --bg:#EEF1EC; --ink:#1E2A24; --sub:#5A6A61; --panel:#FFFFFF; --line:#CDD6CF;
-  --felt:#2E7D57; --felt-dark:#1F5C3F; --frame:#5B3E25; --btn:#1F5C3F;
-  color-scheme:light;
+  --bg:#14234A; --ink:#FFFFFF; --sub:#C9D3EA; --panel:#22376A; --line:#3B5596;
+  --felt:#2E7D57; --felt-dark:#1F5C3F; --frame:#5B3E25; --btn:#F2C94C; --btn-ink:#14234A;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#121915;--ink:#E6EEE8;--sub:#9AABA1;--panel:#1B241F;--line:#33423A;--btn:#3E9A6C;color-scheme:dark}
-}
-:root[data-theme="dark"]{--bg:#121915;--ink:#E6EEE8;--sub:#9AABA1;--panel:#1B241F;--line:#33423A;--btn:#3E9A6C;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
@@ -31,6 +27,7 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 .side{flex:1;display:flex;align-items:center;gap:8px;background:var(--panel);
   border:2px solid transparent;border-radius:12px;padding:4px 10px}
 .side.active{border-color:var(--btn)}
+.side .num,.side .who{color:var(--ink)}
 .side .chip{width:22px;height:22px;border-radius:50%;flex:none}
 .side .who{font-size:.95rem}
 .side .num{font-size:1.5rem;font-weight:900;margin-left:auto;font-variant-numeric:tabular-nums}
@@ -49,18 +46,18 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 .disc.flip{animation:flip .3s ease-in-out}
 @keyframes put{from{transform:scale(.3)}to{transform:scale(1)}}
 @keyframes flip{50%{transform:scaleX(.08)}}
-.status{min-height:1.5em;margin:6px 0;font-weight:700;font-size:.95rem}
+.status{min-height:1.5em;margin:6px 0;font-weight:700;font-size:1rem}
 button{font:inherit;cursor:pointer}
 .row{display:flex;gap:6px;align-items:center;margin-top:6px}
-.row .lab{flex:none;font-size:.9rem;color:var(--sub);width:3.2em}
-.btn{flex:1;min-height:40px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:4px;font-weight:700;font-size:.95rem}
-.btn.on{background:var(--btn);border-color:var(--btn);color:#fff}
+.row .lab{flex:none;font-size:1.05rem;font-weight:700;color:var(--ink);width:3em}
+.btn{flex:1;min-height:40px;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:4px;font-weight:700;font-size:1.1rem}
+.btn.on{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
 .cell.pick{box-shadow:inset 0 0 0 3px #E9B63B}
 [hidden]{display:none!important}
-.btn[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:#fff}
+.btn[aria-pressed="true"]{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #E9B63B;outline-offset:2px}
-.toggle{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9rem}
+.toggle{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:1rem}
 .credit{text-align:center;margin-top:18px;font-size:.85rem;color:var(--sub);letter-spacing:.02em}
 .credit .mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:1.05rem}
 .toggle input{width:20px;height:20px;accent-color:var(--btn)}
