@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2E7D57">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho:wght@600&display=swap">
 <style>
 :root{
   --bg:#EEF1EC; --ink:#1E2A24; --sub:#5A6A61; --panel:#FFFFFF; --line:#CDD6CF;
@@ -59,6 +59,7 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #E9B63B;outline-offset:2px}
 .toggle{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9rem}
 .credit{text-align:center;margin-top:18px;font-size:.85rem;color:var(--sub);letter-spacing:.02em}
+.credit .mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:1.05rem}
 .toggle input{width:20px;height:20px;accent-color:var(--btn)}
 </style>
 </head>
@@ -81,7 +82,7 @@ button:disabled{opacity:.45;cursor:default}
       <button class="btn" data-c="-1">白（後手）</button>
     </div></div>
     <label class="toggle"><input type="checkbox" id="dotsChk" checked>打てる場所に点を表示</label>
-    <p class="credit">Presented by おっさん</p>
+    <p class="credit">Presented by <span class="mincho">おっさん</span></p>
   </div>
 </div>
 <script>
