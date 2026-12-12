@@ -34,6 +34,16 @@ body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
 .chip.b,.disc.b{background:radial-gradient(circle at 35% 30%,#555,#111 70%)}
 .chip.w,.disc.w{background:radial-gradient(circle at 35% 30%,#fff,#d6d6ce 75%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .boardwrap{background:var(--frame);padding:3px}
+/* パソコンの横長画面：盤を左、ボタンを右に並べる */
+@media (min-width:860px) and (min-aspect-ratio:1/1){
+  .wrap{max-width:none;width:fit-content;padding:16px;display:grid;column-gap:20px;
+    grid-template-columns:min(calc(100vh - 32px),calc(100vw - 420px)) 360px;grid-template-rows:auto 1fr;align-items:start}
+  .boardwrap{grid-column:1;grid-row:1/3;border-radius:8px}
+  .score{grid-column:2;grid-row:1;padding:0}
+  .wrap>.pad:not(.score){grid-column:2;grid-row:2;padding:0}
+  .cell{cursor:pointer}
+  .cell:hover{background:#358C62}
+}
 .board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 .cell{aspect-ratio:1;background:var(--felt);border:1px solid var(--felt-dark);position:relative;
   padding:0;margin:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:0}
